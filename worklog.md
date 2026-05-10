@@ -108,5 +108,7 @@ My hypothesis is no, but we should verify this, I think it is the last piece in 
 
 I want to be able to build on this repo to work on other (i.e. non-competition graphs). This seems like a good benchmark for combinatorial optimization.
 
+- [x] Organized notebooks
+- [ ] 
 
 

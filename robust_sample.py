@@ -175,10 +175,15 @@ def main():
                     help="comma-separated SBM block sizes (must sum to n)")
     ap.add_argument("--quotas", type=str, default="2,3,3,3,4",
                     help="comma-separated per-community quotas (must sum to budget)")
-    ap.add_argument("--prior-txt", type=Path,
-                    default=OUTPUTS_DEFAULT / "robust_sample_uniform.txt",
+    ap.add_argument("--prior-txt", type=Path, default=None,
                     help="prior robust_sample txt to derive per-community marginal "
-                         "weights from; ignored unless --sampler stratified")
+                         "weights from; ignored unless --sampler stratified. "
+                         "Defaults to outputs/{prefix}robust_sample_uniform.txt")
+    ap.add_argument("--network", type=str, default="competition",
+                    help="network to load; 'competition' uses competition_network.npz "
+                         "with no output prefix (back-compat); any other value loads "
+                         "{network}_network.npz and prefixes all outputs with "
+                         "'{network}_'")
     ap.add_argument("--stratified-uniform", action="store_true",
                     help="for --sampler stratified, use uniform-within-community "
                          "weights instead of marginals from --prior-txt")
@@ -190,7 +195,17 @@ def main():
 
     args.outputs.mkdir(parents=True, exist_ok=True)
 
-    A, params = load_competition()
+    if args.network == "competition":
+        prefix = ""
+        network_path = None
+    else:
+        prefix = f"{args.network}_"
+        network_path = Path(f"{args.network}_network.npz")
+    if args.prior_txt is None:
+        args.prior_txt = args.outputs / f"{prefix}robust_sample_uniform.txt"
+
+    A, params = (load_competition(network_path) if network_path is not None
+                 else load_competition())
     n = A.shape[0]
     budget = params["budget"]
     horizon = params["horizon"]
@@ -290,7 +305,7 @@ def main():
     top_idx = np.argpartition(-robust_scores, K - 1)[:K]
     top_idx = top_idx[np.argsort(-robust_scores[top_idx])]
 
-    out_txt = args.outputs / f"robust_sample_{dist_name}.txt"
+    out_txt = args.outputs / f"{prefix}robust_sample_{dist_name}.txt"
     with open(out_txt, "w") as f:
         f.write(f"# top {K} of {args.num_samples} candidates "
                 f"(median over {args.num_seeds} runs)\n")
@@ -343,7 +358,7 @@ def main():
     ax.set_axisbelow(True)
     ax.legend(frameon=False, loc="upper right")
 
-    out_png = args.outputs / f"robust_sample_{dist_name}.png"
+    out_png = args.outputs / f"{prefix}robust_sample_{dist_name}.png"
     fig.tight_layout()
     fig.savefig(out_png, dpi=200)
     print(f"wrote {out_png}")
