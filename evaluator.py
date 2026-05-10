@@ -155,6 +155,67 @@ def evaluate(seed_nodes, A=None, beta=None, delta=None,
     return float((final_state == 1).sum())
 
 
+def evaluate_batch(seed_sets, A=None, beta=None, delta=None,
+                   budget=None, horizon=None, rng_seed=None):
+    """Naive batched scoring: loops ``evaluate`` over a list of seed lists.
+
+    Loads the network once and forwards it to every call so there is no
+    repeated disk read. Returns an ``np.ndarray`` of shape ``(len(seed_sets),)``.
+    """
+    A, beta, delta, budget, horizon, rng_seed = _resolve(
+        A, beta, delta, budget, horizon, rng_seed
+    )
+    scores = np.empty(len(seed_sets), dtype=float)
+    for i, seeds in enumerate(seed_sets):
+        scores[i] = evaluate(
+            seeds, A=A, beta=beta, delta=delta,
+            budget=budget, horizon=horizon, rng_seed=rng_seed,
+        )
+    return scores
+
+
+def evaluate_batch_fast(seed_sets, A=None, beta=None, delta=None,
+                        budget=None, horizon=None, rng_seed=None):
+    """Vectorized batched scoring (Tier 2).
+
+    Simulates all ``B = len(seed_sets)`` candidates simultaneously by
+    carrying a ``(B, n)`` state and reducing each step to a single GEMM
+    plus elementwise ops. Uses per-node infection draws
+    ``P_inf = 1 - (1-beta)^(# infected neighbors)`` rather than the
+    per-edge Bernoulli of the official evaluator, so the *distribution*
+    of trajectories is identical but the realized scores at a fixed seed
+    will differ. Use ``evaluate`` for the official score.
+    """
+    A, beta, delta, budget, horizon, rng_seed = _resolve(
+        A, beta, delta, budget, horizon, rng_seed
+    )
+    n = A.shape[0]
+    B = len(seed_sets)
+    for seeds in seed_sets:
+        _validate_seeds(seeds, n, budget)
+
+    A_num = (np.asarray(A) > 0).astype(np.float32)
+    rng = np.random.default_rng(rng_seed)
+
+    S = np.ones((B, n), dtype=bool)
+    I = np.zeros((B, n), dtype=bool)
+    for b, seeds in enumerate(seed_sets):
+        idx = np.asarray(seeds, dtype=np.intp)
+        I[b, idx] = True
+        S[b, idx] = False
+
+    log_q = np.log1p(-beta)  # log(1 - beta), stable for small beta
+    for _ in range(horizon):
+        inf_count = I.astype(np.float32) @ A_num         # (B, n)
+        p_inf = -np.expm1(inf_count * log_q)              # 1 - (1-beta)^k
+        new_inf = (rng.random((B, n), dtype=np.float32) < p_inf) & S
+        new_rec = (rng.random((B, n), dtype=np.float32) < delta) & I
+        S &= ~new_inf
+        I = (I & ~new_rec) | new_inf
+
+    return I.sum(axis=1).astype(float)
+
+
 def evaluate_with_history(seed_nodes, A=None, beta=None, delta=None,
                           budget=None, horizon=None, rng_seed=None):
     """Like ``evaluate`` but also returns ``final_state`` and the S/I/R trajectory."""

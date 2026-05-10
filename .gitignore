@@ -1,3 +1,7 @@
+# Compute node ergonomics
+Makefile
+.rsyncignore
+
 # Python
 __pycache__/
 *.py[cod]

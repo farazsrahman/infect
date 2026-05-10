@@ -1,0 +1,11 @@
+{
+  "commands": [
+    {
+      "id": "open-work-log",
+      "name": "Open Work Log",
+      "path": "notes/Work Log.md",
+      "type": "open"
+    }
+  ],
+  "leaf": false
+}

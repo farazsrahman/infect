@@ -1,0 +1,5 @@
+{
+  "folder": "daily",
+  "format": "MMMM Do",
+  "template": "--/templates/Daily Note Template"
+}

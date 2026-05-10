@@ -1,0 +1,14 @@
+{
+  "accentColor": "#1745cf",
+  "translucency": false,
+  "showViewHeader": false,
+  "showRibbon": false,
+  "nativeMenus": true,
+  "baseFontSizeAction": false,
+  "baseFontSize": 14,
+  "enabledCssSnippets": [
+    "quote-callout"
+  ],
+  "theme": "obsidian",
+  "cssTheme": ""
+}

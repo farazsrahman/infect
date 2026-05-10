@@ -1,0 +1,10 @@
+{
+  "promptDelete": false,
+  "showInlineTitle": true,
+  "readableLineLength": true,
+  "alwaysUpdateLinks": true,
+  "attachmentFolderPath": "notes/figs",
+  "newFileLocation": "folder",
+  "newFileFolderPath": "notes",
+  "vimMode": true
+}

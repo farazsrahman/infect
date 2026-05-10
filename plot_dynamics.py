@@ -45,7 +45,8 @@ def main():
         ("degree", top_by_degree(A, k)),
         ("eigenvector", top_by_eigenvector(A, k)),
         ("betweenness", top_by_betweenness(A, k)),
-        ("random", random_selection(A, k, RANDOM_ALG_SEED)),
+        # ("random", random_selection(A, k, RANDOM_ALG_SEED)),
+        ("farmed", [25,68,123,102,131,155,171,149,245,241,202,279,269,280,267])
     ]
 
     rows = []
